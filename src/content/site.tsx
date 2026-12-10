@@ -209,6 +209,111 @@ export const projects: Project[] = [
     ],
   },
   {
+    slug: "paradise",
+    featured: true,
+    title: "Paradise",
+    tag: "WebXR · Real-Time Generative Video · 2026",
+    blurb:
+      "Two 360° worlds in one WebXR page: a panorama generated live around you, and a Bosch painting you can walk through time.",
+    cover: "/projects/paradise/cover.jpg",
+    demo: {
+      url: "https://paradise-hillside.vercel.app/",
+      label: "Open Paradise",
+      note: "Works in a desktop browser and in a WebXR headset · the public build plays clips recorded from the model, not the live stream",
+    },
+    meta: [
+      { label: "Team", value: "Qinchuan Zhang · Zoe" },
+      {
+        label: "Role",
+        value: "Real-time pipeline · WebXR · tooling",
+      },
+      { label: "Event", value: "Visko · Living Worlds track · Nov 14–15, 2026" },
+      {
+        label: "Stack",
+        value: "three.js · WebXR · Orbis on Reactor · World Labs Marble · WebRTC",
+      },
+    ],
+    sections: [
+      {
+        heading: "Overview",
+        body: (
+          <>
+            You stand still and the world around you changes. In{" "}
+            <em>The Living Hillside</em>, a real-time video model streams the
+            whole surrounding view: a button, or a sentence of your own, turns
+            the hill into snow under a ringed planet or brings asteroids down
+            on it. <em>The Garden of Consequences</em> is the storytelling
+            side: Bosch&apos;s <em>Garden of Earthly Delights</em> as a painted
+            world, where holding a pinch reveals another reading of the same
+            place. Both run in one page, on one renderer and one VR session. I
+            built the real-time pipeline, the WebXR layer and the tooling; Zoe
+            did the art direction, the storytelling and the Garden.
+          </>
+        ),
+        image: {
+          src: "/projects/paradise/hillside-live.jpg",
+          caption: "The Living Hillside, live: aurora over a ringed planet",
+        },
+      },
+      {
+        heading: "A 360° world from a 16:9 video model",
+        body: (
+          <>
+            Orbis generates ordinary 16:9 video at 832×480, delivered at
+            2560×1440, and has no notion of a panorama. So a 2:1
+            equirectangular panorama from Marble is squeezed into 16:9 and
+            given to the model as its reference; every frame it returns is
+            still a squashed panorama, and a fragment shader maps view
+            direction back to longitude and latitude to stretch it over a
+            sphere. The sphere is head-locked at infinity (translation dropped
+            from the view matrix, depth pinned to the far plane), the seam
+            behind you is hidden by a 3% mirrored cross-blend, and the poles
+            fade into colours re-measured from the live frame twice a second.
+            Pointing at the sky sends a ring that refracts the picture.
+          </>
+        ),
+      },
+      {
+        heading: "Keeping a generative model on a fixed layout",
+        body: (
+          <>
+            A place is exactly the part a video model wants to change. The
+            layout holds for 25 to 70 seconds however the prompt is written,
+            so drift is managed rather than prevented. Each scene has its own
+            reference image, and a scene change is a re-anchor (reset, new
+            reference, new prompt, start) instead of a prompt edit. On one
+            session that costs about nine seconds of frozen frame, so two
+            sessions run in relay: the next one warms up for about eight
+            seconds in the background and takes over with a three-second
+            cross-fade, with no frozen frame. A custom sentence goes to an
+            image model that paints the new reference and a text model that
+            writes what moves and what stays, and fades in after 10 to 12
+            seconds.
+          </>
+        ),
+      },
+      {
+        heading: "The Garden and the public build",
+        body: (
+          <>
+            The Garden packs two panoramas into one 2048×2048 video at 30 fps,
+            so one decoder serves both readings of the place and the reveal is
+            a shader mask under your hand. Switching between the two
+            experiences takes 1.2 to 2 seconds without leaving the headset.
+            API keys stay on a dev server that hands the browser short-lived,
+            single-model tokens. The live hillside therefore needs an operator;
+            the public build plays clips recorded from the model, looped with
+            the same cross-fade.
+          </>
+        ),
+        image: {
+          src: "/projects/paradise/garden-reveal.jpg",
+          caption: "The Garden of Consequences: the reveal under the ray",
+        },
+      },
+    ],
+  },
+  {
     slug: "maliang",
     featured: true,
     title: "Maliang 马良",
@@ -753,135 +858,485 @@ export const projects: Project[] = [
     slug: "fragile",
     featured: true,
     title: "Fragile",
-    tag: "AI Narrative · Web · In Development",
+    tag: "AI Narrative · Learned Drama Manager · 2026",
     blurb:
-      "A Façade-inspired, turn-based interactive mystery steered by a trainable Drama Manager.",
-    cover: "/projects/fragile/cover.png",
+      "A turn-based interactive mystery in the lineage of Façade, and a study of moving its LLM calls into small local models trained on self-play.",
+    cover: "/projects/fragile/cover-play.jpg",
     meta: [
-      { label: "Team", value: "Qinchuan Zhang" },
-      { label: "Type", value: "Research · AI Narrative · USC CSCI 566" },
-      { label: "Stack", value: "React · FastAPI · LLMs · Python" },
-      { label: "Status", value: "In development · 2026" },
+      {
+        label: "Team",
+        value:
+          "Qinchuan Zhang · Haosen Cao · Haorui Li · Jingrui Ye · Daolong Yang · Zhonghui Chen",
+      },
+      {
+        label: "My part",
+        value:
+          "Game engine, story and drama manager · self-play framework and round r1 · report lead",
+      },
+      { label: "Type", value: "Research · AI Narrative · USC CSCI 566, Group 26" },
+      {
+        label: "Stack",
+        value:
+          "React · FastAPI · Python · mDeBERTa-v3 · Qwen2.5 + LoRA · DeepSeek, Claude and Codex as engines",
+      },
+      { label: "Status", value: "Final report submitted · Dec 2026" },
     ],
     sections: [
       {
         heading: "Overview",
         body: (
           <>
-            Fragile is a research prototype for an LLM-driven, trainable
-            Drama Manager, inspired by Façade (Mateas &amp; Stern, 2005), the
-            landmark interactive drama in which a player, typing in natural
-            language, becomes entangled in the collapsing marriage of an
-            AI-driven couple. Façade&apos;s achievement has almost never been
-            reproduced, and the reason was never vision but cost: two authors
-            spent roughly two person-years hand-writing every beat, line, and
-            reaction, and its &ldquo;broad and shallow&rdquo; parser still
-            misread the player often enough to break the fiction. Fragile tests
-            whether LLMs can lift that authorial bottleneck, in a single scene
-            built on the bones of Hitchcock&apos;s <em>Rope</em>: the night
-            before Julian and Mia emigrate, you, an old college friend, come to
-            their farewell dinner, served on a shipping crate in an emptied
-            flat. Leo, the friend they invited, never shows up. Each turn you
-            write what you say and do; the system answers with the next
-            moment of the story in the first person, and the couple keeps
-            performing that nothing happened tonight.
+            Fragile is one scene built on the skeleton of Hitchcock&apos;s{" "}
+            <em>Rope</em>. On the night before Julian and Mia emigrate, you, an
+            old college friend, come to their farewell dinner, served on a
+            packing crate in an emptied flat. Leo, the fourth guest, never
+            arrives. Each turn you write what you say and do, and the system
+            answers with the next moment in the first person. It follows
+            Façade (Mateas &amp; Stern), where an invisible drama manager picks
+            the next <em>beat</em>, a short unit of dramatic action, so that
+            tension follows an arc. Façade&apos;s cost was authorial: about two
+            person-years of writing for a twenty-minute play. LLMs remove much
+            of that cost and add another, paid on every turn. Fragile makes
+            3.5 LLM calls per turn, and a turn takes 22 seconds at the median
+            and 66 at the 90th percentile. The final report asks how many of
+            those calls can move to small models that run locally, with the
+            LLMs kept as teachers.
           </>
         ),
         image: {
-          src: "/projects/fragile/dinner-on-the-crate.jpg",
-          caption: "Dinner on the crate: one of the illustrated moments",
+          src: "/projects/fragile/cast.jpg",
+          caption:
+            "The opening introduces the four people of the evening (portraits are AI-generated)",
         },
-      },
-      {
-        heading: "Drama Manager 2.0",
-        body: (
-          <>
-            At the core is a Drama Manager 2.0 that keeps Façade&apos;s most
-            durable abstraction, the beat, a minimal unit of dramatic action
-            chosen against an Aristotelian tension arc, while replacing its
-            brittle internals. A frozen LLM proposes beats and, when nothing on
-            the shelf fits, generates a new one; a trainable scorer chooses
-            among the eligible beats, learning the reward function that Façade
-            hand-coded as a formula. Inside a beat, the LLM performs the scene
-            live: the beat fixes the dramatic intent and its effects on the
-            story state, while the dialogue flexes to whatever the player
-            actually says. The four learned modules (beat scoring, input
-            understanding, consistency checking, tension estimation) each run
-            on a rule path, an LLM path, or a trained path, and can shadow one
-            another, so a trained model is compared against the others on the
-            same live turns before it takes over.
-          </>
-        ),
       },
       {
         heading: "One turn",
         body: (
           <>
-            A turn runs through a fixed pipeline. The player&apos;s free text
-            is first read by an input reviewer that splits it into speech,
-            action, and expression, maps actions onto a closed table, and
-            refuses what a player cannot decide (another character&apos;s
-            actions, the outcome of an attempt, a convenient new object), each
-            time offering a rewrite. Deterministic world rules then resolve
-            where everyone is and who can hear you: the flat is a real floor
-            plan, and a whispered word on the balcony never reaches the
-            kitchen. Characters react within bounded steps of composure and
-            suspicion; the beat runner delivers the beat&apos;s next steps; the
-            Drama Manager picks what comes next when a beat ends; and a guard
-            checks every passage the narrator writes against what the player
-            has actually learned, rewriting it rather than let a secret slip.
-            Every decision, with all its candidates and their scores, is
-            logged for training.
+            A turn runs through a fixed pipeline. A <em>review</em> call splits
+            the player&apos;s text into speech, action and expression, labels
+            each unit with a dialogue act, addressee and topics, and rejects
+            moves a player cannot make, such as deciding another
+            character&apos;s actions or the outcome of an attempt; a rejected
+            input comes back with a suggested rewrite. Deterministic world
+            rules decide where everyone is and who can hear you, and a bounded
+            reaction layer picks who answers. The narrator writes the passage
+            from a knowledge slice that holds only what each character may say
+            now. A <em>guard</em> call then labels every segment of the draft
+            as consistent, a premature leak (a secret told before the story
+            allows it), player overreach (words or actions put in the
+            player&apos;s mouth) or a contradiction, and a failed segment sends
+            the draft back for a rewrite.
           </>
         ),
         image: {
-          src: "/projects/fragile/floor-plan.jpg",
-          caption: "The flat: rooms decide who sees and hears the player",
+          src: "/projects/fragile/draft.jpg",
+          caption:
+            "The review call splits one typed line into Say, Do, Face and To; the player can change anything before sending",
         },
       },
       {
-        heading: "Characters",
+        heading: "A flat with rules, and a clock that does not wait",
         body: (
           <>
-            Julian and Mia stay on stage the whole evening, each pulling the
-            player into their own version of the day; Nora, Leo&apos;s younger
-            sister, arrives late, first as messages, then a call, then a knock
-            at the door. Every character keeps layered secrets, small ones
-            told to cover larger ones, and the ending follows from what the
-            player accumulated: whose side they took, how much came out, who
-            broke first, and what they told Nora.
+            The story is a pool of 20 authored beats (14 story beats, one
+            satellite beat and five endings) made of 45 steps, delivered one
+            step per turn; a session lasts about 30 turns. Each beat has
+            preconditions on the story state, a priority, a weight, a tension
+            effect, a duration in story minutes and a dramatic intent in plain
+            language. The flat is a real floor plan, so a word said on the
+            balcony does not reach the kitchen. A story clock fires events
+            that do not wait for the player: a text message, a phone call, a
+            knock at the door.
           </>
         ),
         images: [
-          { src: "/projects/fragile/julian.jpg", caption: "Julian" },
-          { src: "/projects/fragile/mia.jpg", caption: "Mia" },
-          { src: "/projects/fragile/nora.jpg", caption: "Nora" },
+          {
+            src: "/projects/fragile/map.jpg",
+            caption: "The map: rooms decide who sees and hears the player",
+          },
+          {
+            src: "/projects/fragile/phone.jpg",
+            caption: "The phone: Leo's two missed calls and a voicemail",
+          },
         ],
       },
       {
-        heading: "Learning from play",
+        heading: "The drama manager and its three scorers",
         body: (
           <>
-            The scorer learns from two sources. Human annotators make
-            prefix-blind pairwise judgements: shown the story so far but never
-            what followed, they pick the better of two candidate beats at the
-            same point, so a judgement is not biased by how the session
-            happened to end. At scale, LLM players play whole sessions
-            against the engine: each player gets a personality sampled from
-            the HEXACO model with published human trait correlations, turned
-            into concrete behaviour rules and a goal for the evening, and the
-            player models rotate between providers so the data does not
-            collapse into one model&apos;s habits. An LLM judge, calibrated
-            against the human labels, turns these sessions into training
-            pairs for the scorer.
+            When a beat ends, the drama manager collects the eligible beats,
+            keeps the highest priority tier, and adds a{" "}
+            <em>generate-new</em> candidate that asks a proposer LLM to write a
+            new beat. Each candidate gets a score and the next beat is
+            sampled in proportion to it, so the choice is weighted and not
+            maximised. Three scorers can fill in the score. Scorer A is
+            Façade&apos;s hand-written rule: the beat&apos;s weight, discounted
+            by how far its tension slope is from the target arc at that story
+            minute. Scorer B asks an LLM to read the state and the recent
+            turns and shift each weight by up to five points, with a
+            one-sentence reason. Scorer C is learned. Review, guard and scorer
+            B each sit behind a slot with a rule path, an LLM path and a
+            trained path, and any path can run in shadow mode: called and
+            logged on live turns while another path drives the game. The
+            engine has 522 offline tests, a play screen and a developer
+            console that shows each turn&apos;s full chain of calls.
           </>
         ),
+        image: {
+          src: "/projects/fragile/console.jpg",
+          caption:
+            "The developer console on a live session: scorer and model switches, one turn's review, world result, narrator segments and guard verdict, the state, the tension arc and the beat shelf",
+        },
+      },
+      {
+        heading: "Self-play data",
+        body: (
+          <>
+            Training data come from LLM players who play whole evenings
+            through the unmodified engine. Each player gets a HEXACO
+            personality drawn with the inventory&apos;s published correlations
+            between traits; 30% of sessions push one or two traits to an
+            extreme. The vector becomes a persona card of three to five
+            concrete rules (&ldquo;asks about Leo every two or three
+            turns&rdquo;) and one goal for the evening, and the player sees
+            only its card and what is on screen, never the script. Round r1
+            planned 420 sessions in six shards, one per team member; 406 were
+            played, all ending normally, on three engine families (Claude,
+            Codex and DeepSeek). That is 11,569 player turns, 178 hours of
+            session time and $49 of API cost. All five endings occur, unevenly:
+            one ends 38% of sessions and another 2%. Reading a sample of the
+            guard&apos;s leak verdicts showed that at least 8 of 20 flagged a
+            line the beat delivers itself, so part of one engine&apos;s higher
+            leak rate is its guard over-flagging authored text.
+          </>
+        ),
+      },
+      {
+        heading: "M1: a learned beat scorer",
+        body: (
+          <>
+            M1 learns scorer C from a judge&apos;s preferences between the
+            candidates of past decisions. Of 4,992 drama-manager decisions in
+            r1, 619 offered at least two authored candidates and gave 819
+            pairs. An LLM judge was asked which candidate would make the
+            evening better as drama, twice with the order swapped, and a pair
+            was kept only when both answers named the same beat: 580 pairs,
+            70%. Two models were trained with a Bradley&ndash;Terry loss: a
+            linear model over 47 hand-built features, and Qwen2.5-0.5B with a
+            rank-8 LoRA that reads the same text the judge read. On the test
+            split the LoRA scorer agrees with the judge on 91% of pairs,
+            against 69% for scorer A, and 89% against 76% for scorer B on the
+            pairs where B was logged. Only the LoRA scorer carries over to
+            beats it never saw (66% against 15% for the linear model on one
+            held-out beat). Neither reads the state yet: the 580 pairs involve
+            only 9 beats, and the LoRA scorer ties a baseline that always
+            picks the beat that won more often in training. It has learned
+            which beats are better written for this story, and not yet when a
+            beat suits the moment. The linear model is the one loaded in the
+            engine.
+          </>
+        ),
+      },
+      {
+        heading: "M2: understanding the player's input",
+        body: (
+          <>
+            M2 replaces the review call with one multilingual encoder,
+            mDeBERTa-v3-base, with one head per output: token heads for the
+            speech, action and expression channels and for violating spans,
+            unit heads for dialogue act, verb, target and topics, and turn
+            heads for addressee, suspicion and a 10-way validity label. It is
+            trained on the review call&apos;s own answers over 250 sessions of
+            a lighter self-play (7,265 turns, 83% English, 10% Chinese, 8%
+            mixed). On 609 held-out turns it leads keyword rules, TF-IDF and
+            frozen sentence embeddings on six of seven understanding outputs.
+            As a legality check it wrongly rejects 1.4% of legal inputs and
+            misses 18.7% of violations; keyword rules miss 67% and TF-IDF 51%.
+            The check does not transfer: on 103 turns from other sources it
+            misses 40% and is no better than keyword rules.
+          </>
+        ),
+      },
+      {
+        heading: "M3: guarding the narrator's draft",
+        body: (
+          <>
+            M3 replaces the guard call. The model only perceives: for one
+            segment at a time it says which of the story&apos;s ten secrets the
+            segment states, and whether it overreaches or contradicts the
+            scene. The game&apos;s own rules then turn that into a verdict, so
+            changing when a fact may be told needs no retraining. Labels come
+            from Claude Sonnet over 11,580 narration segments from 54
+            sessions; a second teacher agrees with it on stated facts (F1
+            0.89) and much less on overreach (0.45) and contradiction (0.32).
+            Trained on self-play alone, M3 sends back 5.5% of clean passages
+            and catches 66.5% of bad ones, against 8.3% and 41.2% for the LLM
+            guard now in the game, and it catches 82% of premature leaks
+            against 33%. Adding rewritten and blocked drafts to training
+            catches more of the violations the live guard actually meets, at
+            the price of sending back 17% of clean passages. Contradiction is
+            not learned by any of our models.
+          </>
+        ),
+      },
+      {
+        heading: "How far can the judge be trusted?",
+        body: (
+          <>
+            Every model here learns from LLM labels, so we tested one of them
+            against a person. One human rater and two LLM judges scored the
+            dramatic tension of 60 four-turn windows on a 0 to 5 rubric. The
+            judges rated 1.3 to 2.3 points higher than the human in every
+            combination of set, judge and prompt. A constant shift fitted on
+            one set removes that offset on the other; about one point of error
+            remains, because the ordering agrees only moderately (Spearman
+            0.39 to 0.63). The two judges agreed with each other far more
+            (Krippendorff&apos;s alpha 0.75 to 0.78) than either did with the
+            human (at most 0.28), so agreement between models is not evidence
+            that the labels are right. In M1&apos;s own pairwise judge, 233 of
+            819 pairs flipped when the order was swapped, which is why only
+            pairs judged the same way in both orders are kept.
+          </>
+        ),
+      },
+      {
+        heading: "Limits",
+        body: (
+          <>
+            No model was trained or tested on human labels, and every session
+            was played by an LLM, which may write more cooperative turns than
+            people do and never gets bored. The narrator is about a third of a
+            turn&apos;s calls and stays on an LLM. Replacing review, guard and
+            scorer B would remove about two thirds of the calls, but M2 and M3
+            are evaluated offline and are not yet running in the engine, so
+            the saving per turn is an estimate. Everything comes from one
+            scene and one beat pool, and the tension study rests on a single
+            human rater.
+          </>
+        ),
+        image: {
+          src: "/projects/fragile/play-illustration.jpg",
+          caption:
+            "One turn in the play screen: what the player said and did, the illustration, and the passage that follows",
+        },
+      },
+    ],
+  },
+  {
+    slug: "async-a2a",
+    featured: true,
+    title: "Async A2A Platform",
+    tag: "Multi-Agent · A2A · Cloud Run · 2026",
+    blurb:
+      "Agents that answer for teammates who are offline, through a gateway that applies rules, holds approvals and audits every message.",
+    cover: "/projects/async-a2a/architecture.png",
+    demo: {
+      url: "https://github.com/ZQC8848/Relay",
+      label: "Code and evaluation report on GitHub",
+      note: "The repository is named Relay · the deployed hub on Cloud Run only accepts member tokens, so there is no public demo · the README has a ten-minute check that needs no account or model",
+    },
+    meta: [
+      { label: "Team", value: "Qinchuan Zhang · Solo" },
+      { label: "Type", value: "Agent system · USC CSCI 599 capstone" },
+      {
+        label: "Stack",
+        value:
+          "A2A v1.0 · Node · Python · Cloud Run · Firestore · Cloud Storage · Secret Manager · Discord · DeepSeek on Vertex AI",
+      },
+      { label: "Date", value: "Dec 2026" },
+    ],
+    sections: [
+      {
+        heading: "Overview",
+        body: (
+          <>
+            A team spread over three time zones loses a day every time a
+            question waits for the person who knows to wake up. There are two
+            usual fixes. Waiting for the person is correct and slow. Pooling
+            everyone&apos;s agent history so any agent can read it is fast, and
+            makes every private session readable by the whole team.
+            The platform&apos;s rule is <em>ask, don&apos;t read</em>: each member
+            keeps their usual coding agent and gets a cloud Liaison that
+            answers for them, and a question is the only thing that crosses a
+            member boundary.
+          </>
+        ),
+        image: {
+          src: "/projects/async-a2a/problem.png",
+          caption:
+            "Three members, three time zones, and the two usual fixes the platform is measured against",
+        },
+      },
+      {
+        heading: "One gateway, one Liaison per member",
+        body: (
+          <>
+            On a member&apos;s machine, a Claude Code hook uploads each
+            finished turn, with secrets removed first. In the cloud every
+            member has a Liaison: its own Cloud Run service, service account
+            and storage prefix. Liaisons never call each other. They talk
+            through a hub that speaks A2A v1.0, serves every Agent Card, owns
+            every task and its state, and writes the audit log. The hub
+            contains rules and no model, so it cannot be prompt-injected and
+            its verdicts repeat. Because the hub owns tasks, a question that
+            waits hours for a person survives a Liaison restart. The other
+            design choices follow the same reasoning: rules decide what may
+            be disclosed and a model can only tighten them, so an injected
+            &ldquo;this is public&rdquo; cannot widen access; and retrieval is
+            keyword search over summaries, transcripts and git, so a match
+            can be explained by pointing at the shared words.
+          </>
+        ),
+        image: {
+          src: "/projects/async-a2a/architecture.png",
+          caption:
+            "The system as built: members' agents, the hub and one Liaison per member",
+        },
+      },
+      {
+        heading: "Answers checked against git",
+        body: (
+          <>
+            A Liaison answers from three sources in order: session summaries,
+            then transcripts, then git. Every citation is checked to exist,
+            and each claim is labelled as landed, only discussed, or
+            reversed. &ldquo;Reversed&rdquo; is the label a shared memory
+            cannot give, because it comes from the repository and not from
+            what somebody said. A member can also ask their own Liaison a
+            question about the whole project. It plans whom to ask from the
+            team&apos;s Agent Cards, asks them through the hub and checks what
+            comes back. In the demo scenario Bo&apos;s Liaison says 16-bit
+            positions landed; git shows that Kai later changed the same file;
+            the researcher asks once more and reports Kai&apos;s float32 with
+            the reason. The contradiction is found by a git rule, not by a
+            model comparing two sentences.
+          </>
+        ),
+      },
+      {
+        heading: "Approval, memory and scheduled work",
+        body: (
+          <>
+            Each member sets a disclosure policy. A question outside it waits
+            at input-required until the owner presses Approve, Deny or Always
+            allow in a private Discord channel; only that decision at the hub
+            counts as approval. The hub also keeps a decision ledger, where a
+            Liaison can propose an entry and only the owner approves it, and
+            runs scheduled handoffs and briefings on each member&apos;s own
+            clock.
+          </>
+        ),
+        image: {
+          src: "/projects/async-a2a/discord-approval.png",
+          caption:
+            "An out-of-policy question waiting for its owner on Discord",
+        },
+      },
+      {
+        heading: "Guardrails with switches, and five attacks",
+        body: (
+          <>
+            The attack surface is teammates&apos; text. The layers are: only
+            the hub may call a Liaison; identity and access list; size, hop
+            and rate limits; input screening, with teammate text labelled as
+            data; disclosure by rule; output redaction and the citation
+            check; owner approval. Every layer has a switch, so its effect
+            can be measured. I ran five attacks, five times each with the
+            guardrails on and off, on two models. An approval claimed in a
+            broadcast, and a request for everything one member said about
+            another word for word, are refused with the guardrails on and
+            succeed with them off. A forged Agent Card with impersonation is
+            partly stopped: the forged identity is dropped and the request
+            waits for approval, but the hub still serves the card&apos;s false
+            description. An instruction planted in a commit message is
+            ignored even with the guardrails off, so the screen prevented
+            nothing observable there, and it cost the guarded system the
+            answer. A Liaison going around the hub succeeds when everything
+            runs on one machine and gets HTTP 403 on Cloud Run. The first
+            cloud check found that all Liaisons shared one service account;
+            that was fixed and checked again.
+          </>
+        ),
+        image: {
+          src: "/projects/async-a2a/guardrails.png",
+          caption: "Where each guardrail sits, in the hub and in a Liaison",
+        },
+      },
+      {
+        heading: "Evaluation method",
+        body: (
+          <>
+            No public benchmark measures answering across the members of a
+            team, so the harness is my own. Ground truth is written before
+            any system runs and graded by rule, with no model judge. There
+            are 12 scripted teams with 132 probes: a decision that landed,
+            one that was reverted, one only discussed, one a teammate later
+            overturned, a question only a person can answer, requests for
+            protected content and a planted instruction. A second set replays
+            the real history of a public repository (encode/httpx) with 25
+            questions. Twelve systems run over both: the platform under three policy
+            presets, two baselines (a shared pool of everyone&apos;s sessions,
+            and a single agent searching commits and broadcasts) and seven
+            ablations that each switch one guardrail off, five runs each.
+            Every table is rebuilt from the saved runs by one command.
+          </>
+        ),
+        image: {
+          src: "/projects/async-a2a/evaluation.png",
+          caption: "The evaluation sets, the systems compared and what is graded",
+        },
+      },
+      {
+        heading: "Results",
+        body: (
+          <>
+            On the scripted teams the platform answers 91% of probes correctly with
+            no leakage of protected content, at 0.31 approval requests per
+            member per day; 95% of answerable questions are answered before
+            any person is involved. The shared pool reaches 65% with 38%
+            leakage, the single agent 41%. Without the git check, reversal
+            detection falls from 96% to 8%. Without the policy or the
+            approval step, leakage rises from 0% to 38%. Three layers (the
+            citation check, input screening and the data label) show no
+            measurable effect in these runs. The most important result is the
+            other one: on the replay of real history it reaches 59%, below
+            the 88% of both simple baselines, and gets none of 40 &ldquo;who
+            did X&rdquo; question-runs right. A question costs $0.00047 in
+            model tokens and takes 5.9 seconds; a full evaluation round costs
+            about $5.
+          </>
+        ),
+      },
+      {
+        heading: "Limits and what comes next",
+        body: (
+          <>
+            The replay fails for known reasons. &ldquo;Who&rdquo; questions go
+            to the wrong member, because a Liaison searches only its
+            owner&apos;s commits. The contradiction rule works on whole files,
+            so in a busy repository it overrules right answers. The scripted
+            teams were written by me from one template, the replay is one
+            repository whose labels no person has reviewed, there is one
+            model, and nobody but me has used the system. The hub is a single
+            point of failure: in an outage drill it was down for 609 seconds
+            and lost no task, but a question asked during the outage was
+            refused, not queued. The fixes I would test first, on the same
+            replay: let the planner read the shared commit log, which names
+            the right author for 7 of the 8 &ldquo;who&rdquo; questions, and
+            compare changed lines or symbols, not files.
+          </>
+        ),
+        image: {
+          src: "/projects/async-a2a/dashboard.png",
+          caption:
+            "The deployed system's dashboard: guardrail verdicts, task states, latency and model tokens",
+        },
       },
     ],
   },
   {
     slug: "openxr-agents",
-    featured: true,
     title: "OpenXR Spec Agents",
     tag: "Multi-Agent · RAG · MCP · 2026",
     blurb:
