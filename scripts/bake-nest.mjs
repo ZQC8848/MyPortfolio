@@ -1,14 +1,17 @@
 /**
  * Offline node-graph baker for the particle nest (docs/particle-nest/).
  *
- * For each listed .obj in assets-src/models/ it writes public/nest/<name>.nest:
- * NODE_COUNT evenly spaced nodes, the edges between them, and a per-node
- * activation order (bottom → top, jittered) that scroll progress thresholds.
+ * For each entry in MODELS it writes public/nest/<name>.nest: evenly spaced
+ * nodes, the edges between them, and a per-node activation order (bottom →
+ * top, jittered) that scroll progress thresholds. A model is one or more
+ * .obj parts from assets-src/models/; extra parts are placed in the first
+ * part's coordinate space (that is how the headset gets onto David's head).
  *
  * This is "route B" of the development doc — the graph is built from points:
  *   1. candidates: every vertex of a point-cloud OBJ, or a dense uniform
  *      surface sample of a mesh OBJ
- *   2. farthest-point sampling picks the nodes (even spacing)
+ *   2. farthest-point sampling picks the nodes (even spacing; a part's
+ *      `density` packs its nodes closer than the rest)
  *   3. each node links to its K nearest nodes; over-long links are dropped
  *
  * Output layout (little-endian, 4-byte aligned):
@@ -26,9 +29,40 @@ import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.j
 
 const SRC_DIR = "assets-src/models";
 const OUT_DIR = "public/nest";
-const FILES = ["David.obj", "meta_quest_3.obj", "rocket.obj"];
 
-const NODE_COUNT = 2500;
+/**
+ * What to bake. Each part is normalized on its own (largest dimension 1,
+ * centered) and then, if it has a `place`, scaled, rotated (degrees, applied
+ * X then Y then Z) and moved. The first part defines the model's space and
+ * the result is NOT re-normalized — so adding a part never resizes or shifts
+ * the first one.
+ *
+ * `density` > 1 spaces a part's nodes that many times closer than the
+ * others, for small parts that would otherwise get too few nodes to read.
+ */
+const MODELS = [
+  {
+    name: "DavidVR",
+    nodes: 3000,
+    parts: [
+      { file: "David.obj" },
+      {
+        // vision_pro.obj: +X is the front of the headset, +Y is up.
+        file: "vision_pro.obj",
+        place: { scale: 0.72, rotate: [0, -82, 0], position: [-0.03, 0.235, 0.07] },
+        density: 1.5,
+      },
+    ],
+  },
+  // Turned so the visor faces +Z (toward the camera), like the other models.
+  {
+    name: "vision_pro",
+    nodes: 2500,
+    parts: [{ file: "vision_pro.obj", place: { scale: 1, rotate: [0, -90, 0], position: [0, 0, 0] } }],
+  },
+  { name: "rocket", nodes: 2500, parts: [{ file: "rocket.obj" }] },
+];
+
 /** Links per node before de-duplication. */
 const K = 4;
 /** Links longer than this × the median link length are dropped. */
@@ -60,7 +94,7 @@ function normalizeGeometry(geometry) {
 }
 
 /** Candidate points as a flat xyz Float32Array, unit-sized and centered. */
-function loadCandidates(file, rand) {
+function loadPart(file, rand) {
   const obj = new OBJLoader().parse(readFileSync(path.join(SRC_DIR, file), "utf8"));
   let mesh = null;
   let cloud = null;
@@ -88,8 +122,52 @@ function loadCandidates(file, rand) {
   throw new Error(`${file}: no usable geometry (mesh, points, or lines)`);
 }
 
-/** Farthest-point sampling: each pick is the candidate farthest from all picks so far. */
-function farthestPointSample(points, count) {
+/** Scale, rotate (degrees; X, then Y, then Z) and move a part's points in place. */
+function placePoints(points, place) {
+  const m = new THREE.Matrix4().compose(
+    new THREE.Vector3(...place.position),
+    new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(...place.rotate.map((d) => (d * Math.PI) / 180), "ZYX")
+    ),
+    new THREE.Vector3(place.scale, place.scale, place.scale)
+  );
+  const v = new THREE.Vector3();
+  for (let i = 0; i < points.length; i += 3) {
+    v.set(points[i], points[i + 1], points[i + 2]).applyMatrix4(m);
+    points[i] = v.x;
+    points[i + 1] = v.y;
+    points[i + 2] = v.z;
+  }
+}
+
+/** Load every part of a model into one candidate cloud, with a density per point. */
+function loadCandidates(model, rand) {
+  const chunks = [];
+  const kinds = [];
+  model.parts.forEach((part) => {
+    const { points, kind } = loadPart(part.file, rand);
+    if (part.place) placePoints(points, part.place);
+    chunks.push({ points, density: part.density ?? 1 });
+    kinds.push(`${part.file} (${kind}, ${points.length / 3})`);
+  });
+  const total = chunks.reduce((sum, c) => sum + c.points.length, 0);
+  const points = new Float32Array(total);
+  const density = new Float32Array(total / 3);
+  let offset = 0;
+  for (const c of chunks) {
+    points.set(c.points, offset);
+    density.fill(c.density, offset / 3, (offset + c.points.length) / 3);
+    offset += c.points.length;
+  }
+  return { points, density, summary: kinds.join(" + ") };
+}
+
+/**
+ * Farthest-point sampling: each pick is the candidate farthest from all picks
+ * so far. Distances to a candidate are scaled by its density, so denser
+ * parts keep being "far" for longer and end up with closer-spaced nodes.
+ */
+function farthestPointSample(points, density, count) {
   const total = points.length / 3;
   const n = Math.min(count, total);
   const out = new Float32Array(n * 3);
@@ -108,7 +186,8 @@ function farthestPointSample(points, count) {
       const dx = points[i * 3] - cx;
       const dy = points[i * 3 + 1] - cy;
       const dz = points[i * 3 + 2] - cz;
-      const d = dx * dx + dy * dy + dz * dz;
+      const w = density[i];
+      const d = (dx * dx + dy * dy + dz * dz) * w * w;
       if (d < dist[i]) dist[i] = d;
       if (dist[i] > bestD) {
         bestD = dist[i];
@@ -163,10 +242,10 @@ function buildEdges(nodes) {
   return { kept, dropped: edges.length - kept.length, median };
 }
 
-function bake(file) {
+function bake(model) {
   const rand = mulberry32(0x6e657374);
-  const { points, kind } = loadCandidates(file, rand);
-  const nodes = farthestPointSample(points, NODE_COUNT);
+  const { points, density, summary } = loadCandidates(model, rand);
+  const nodes = farthestPointSample(points, density, model.nodes);
   const n = nodes.length / 3;
   const { kept, dropped, median } = buildEdges(nodes);
 
@@ -197,14 +276,14 @@ function bake(file) {
   });
   Buffer.from(edgeView.buffer).copy(buf, 16 + n * 16);
 
-  const out = path.join(OUT_DIR, file.replace(/\.obj$/i, ".nest"));
+  const out = path.join(OUT_DIR, `${model.name}.nest`);
   writeFileSync(out, buf);
   console.log(
-    `${file} (${kind}, ${points.length / 3} candidates) -> ${out}: ` +
+    `${model.name}: ${summary} -> ${out}: ` +
       `${n} nodes, ${m} edges (${dropped} long ones dropped, median length ${median.toFixed(4)}), ` +
       `${Math.round(buf.length / 1024)}KB`
   );
 }
 
 mkdirSync(OUT_DIR, { recursive: true });
-FILES.forEach(bake);
+MODELS.forEach(bake);

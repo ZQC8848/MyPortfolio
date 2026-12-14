@@ -11,7 +11,7 @@
  * routes like /project/:slug.
  */
 export const MODELS = {
-  quest3: "/points/meta_quest_3.bin",
+  visionPro: "/points/vision_pro.bin",
   david: "/points/David.bin",
   fightOn: "/points/FightOn.bin",
   rocket: "/points/rocket.bin",
@@ -92,7 +92,22 @@ export interface ShapeKeyframe {
 export const SHAPE_KEYFRAMES: readonly ShapeKeyframe[] = [
   { shape: "david", scale:0.9,scaleMobile:1.5},
   { shape: "explode" },
-  { shape: "quest3", anchor: "#about", hold: 0.12, offset: [4.5, 4, 0] , scale:0.6 ,offsetMobile: [0,0,0] ,scaleMobile:1.2},
+  {
+    shape: "visionPro",
+    anchor: "#about",
+    hold: 0.12,
+    offset: [4.5, 4, 0],
+    scale: 0.7,
+    offsetMobile: [0, 0, 0],
+    scaleMobile: 1.2,
+    // Tipped toward the camera and held at a three-quarter angle: seen level
+    // and side-on, the band loop collapses into the visor and the headset
+    // reads as a blob.
+    rotateAxis: [1, 0, 0],
+    rotateAngle: 0.4,
+    initialRotationY: 0.55,
+    swingAmplitude: 0.3,
+  },
   { shape: "explode", hold:0.12 },
   {
     shape: "rocket",
@@ -204,8 +219,8 @@ export const AMBIENT_PARTICLES = {
  * shape names used in SHAPE_KEYFRAMES. Baked by `npm run bake:nest`.
  */
 export const NEST_MODELS: Partial<Record<ShapeName, string>> = {
-  david: "/nest/David.nest",
-  quest3: "/nest/meta_quest_3.nest",
+  david: "/nest/DavidVR.nest",
+  visionPro: "/nest/vision_pro.nest",
   rocket: "/nest/rocket.nest",
 };
 

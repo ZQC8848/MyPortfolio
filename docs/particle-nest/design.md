@@ -1,6 +1,6 @@
 # Particle Nest 设计文档
 
-状态：第一阶段（原型）已完成，结果见开发文档第 12 节
+状态：第一、二阶段已完成，结果见开发文档第 12、13 节
 分支：`feat/particle-nest`
 配套文档：[开发文档](development.md)
 
