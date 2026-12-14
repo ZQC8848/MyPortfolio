@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint . && tsc --noEmit",
     "bake": "node scripts/bake-points.mjs",
+    "bake:nest": "node scripts/bake-nest.mjs",
     "indexnow": "node scripts/indexnow.mjs"
   },
   "dependencies": {

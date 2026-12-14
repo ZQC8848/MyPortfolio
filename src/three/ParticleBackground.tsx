@@ -28,6 +28,14 @@ import {
   keyframeQuaternion,
 } from "./sampling";
 import { resolveTimeline, type Timeline } from "./timeline";
+import NestField from "./nest/NestField";
+
+/**
+ * `?legacy` in the URL mounts the old morphing cloud instead of the nest,
+ * for side-by-side comparison while the nest is being tuned. Removed along
+ * with the old code in phase 3 (docs/particle-nest/development.md).
+ */
+const LEGACY = new URLSearchParams(window.location.search).has("legacy");
 
 const MODEL_KEYS = Object.keys(MODELS) as (keyof typeof MODELS)[];
 const MODEL_PATHS = MODEL_KEYS.map((k) => MODELS[k]);
@@ -454,8 +462,14 @@ export default function ParticleBackground() {
       >
         <ResponsiveCamera />
         <PointerRay />
-        <Particles routeKey={pathname} />
-        {pathname === "/" && <AmbientScatter />}
+        {LEGACY ? (
+          <>
+            <Particles routeKey={pathname} />
+            {pathname === "/" && <AmbientScatter />}
+          </>
+        ) : (
+          <NestField routeKey={pathname} ray={sharedRay} />
+        )}
       </Canvas>
     </div>
   );

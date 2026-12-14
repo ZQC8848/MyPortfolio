@@ -200,6 +200,76 @@ export const AMBIENT_PARTICLES = {
 } as const;
 
 /**
+ * Node graphs for the particle nest (docs/particle-nest/), keyed by the
+ * shape names used in SHAPE_KEYFRAMES. Baked by `npm run bake:nest`.
+ */
+export const NEST_MODELS: Partial<Record<ShapeName, string>> = {
+  david: "/nest/David.nest",
+  quest3: "/nest/meta_quest_3.nest",
+  rocket: "/nest/rocket.nest",
+};
+
+/**
+ * The particle nest: particles drift and link up like canvas-nest, and the
+ * active model's slots grab the nearest free ones as scroll switches them on.
+ * Distances are world units (a model is PARTICLES.modelSize across).
+ */
+export const NEST = {
+  count: 10000,
+  countMobile: 4000,
+  /** Half extents of the box free particles drift and bounce in. */
+  bounds: [30, 20, 22],
+  /** Free particles closer than this are linked. */
+  linkRadius: 2,
+  /** Cap on links per free particle; only bites where particles bunch up. */
+  maxLinksPerParticle: 6,
+  maxLinksPerParticleMobile: 3,
+  /** Cells with more free particles than this link over a shorter distance. */
+  denseCellCount: 4,
+  /** Candidates one particle examines per frame before giving up. */
+  maxLinkChecks: 24,
+  /** Capacity of the line buffer (model edges + free links + cursor links). */
+  maxSegments: 30000,
+  maxSegmentsMobile: 12000,
+  /** Drift speed of free particles, units/second. */
+  driftSpeed: 0.6,
+  /** How fast a claimed particle closes on its slot (1/s). */
+  seatRate: 5,
+  /** Speed cap while travelling to a slot, units/second. */
+  maxSeatSpeed: 40,
+  /** Closer than this to its slot, a particle counts as seated. */
+  arriveDistance: 0.3,
+  /** Model edges fade out over this distance as a particle leaves its slot. */
+  seatDistance: 1,
+  /** A seated particle dragged farther than this is released. */
+  releaseDistance: 1,
+  /** Seconds a dragged-off particle cannot be claimed again. */
+  claimCooldown: 0.5,
+  /** Slots filled per frame at most, so a model assembles over a few frames. */
+  claimsPerFrame: 120,
+  claimsPerFrameMobile: 60,
+  /** Grid shells a slot searches for a free particle before falling back. */
+  claimSearchRings: 3,
+  /** Burst speed given to particles released by scrolling, and its decay. */
+  releaseKick: 16,
+  kickDecay: 1.5,
+  /** Radius of the cursor's field around the camera→cursor ray. */
+  cursorRadius: 4,
+  /** Share of the distance to the ray closed per 1/60 s (canvas-nest: 0.03). */
+  cursorPull: 0.03,
+  /** Line opacities: model edges, free-particle links, links to the cursor. */
+  edgeOpacity: 0.55,
+  linkOpacity: 0.22,
+  cursorOpacity: 0.35,
+  /** Point brightness of free particles relative to seated ones. */
+  freeBrightness: 0.45,
+  /** Extra point size of a seated particle (0.5 = 50% larger). */
+  seatSizeBoost: 0.5,
+  /** Seconds the first model takes to assemble on page load. */
+  introDuration: 2.5,
+} as const;
+
+/**
  * Pointer interaction — only active on hover-capable fine pointers (i.e.
  * desktop mice, not touch) and disabled under prefers-reduced-motion.
  * Both effects are near-free: repulsion runs in the vertex shader, sway is
