@@ -8,8 +8,8 @@ import {
   SHAPE_KEYFRAMES,
   getParticleBrightness,
   getParticleGlow,
-  getParticleSize,
   isMobileViewport,
+  hasMobileSettings,
   prefersReducedMotion,
   type ShapeName,
 } from "../../config";
@@ -34,7 +34,15 @@ const SWING_CENTERS = SHAPE_KEYFRAMES.map(
 const SWING_AMPLITUDES = SHAPE_KEYFRAMES.map(
   (kf) => kf.swingAmplitude ?? PARTICLES.swingAmplitude
 );
-const KEYFRAME_QUATS = SHAPE_KEYFRAMES.map(keyframeQuaternion);
+/** Keyframe tilts, with the phone overrides applied or not. */
+const keyframeQuats = (mobile: boolean) =>
+  SHAPE_KEYFRAMES.map((kf) =>
+    keyframeQuaternion(
+      mobile && kf.rotateAngleMobile !== undefined
+        ? { ...kf, rotateAngle: kf.rotateAngleMobile }
+        : kf
+    )
+  );
 
 /** Largest frame step the simulation will take (tab switches, hitches). */
 const MAX_DT = 1 / 30;
@@ -110,9 +118,10 @@ export default function NestField({ routeKey, ray }: Props) {
   }, []);
 
   const { sim, pointGeometry, lineGeometry, pointUniforms, lineUniforms, scratch } = useMemo(() => {
-    const mobile = isMobileViewport();
+    const mobile = hasMobileSettings();
     const params: NestParams = {
       ...NEST,
+      cursorRadius: 0, // set every frame from NEST.cursorRadiusPx
       maxLinksPerParticle: mobile ? NEST.maxLinksPerParticleMobile : NEST.maxLinksPerParticle,
       maxSegments: mobile ? NEST.maxSegmentsMobile : NEST.maxSegments,
       claimsPerFrame: mobile ? NEST.claimsPerFrameMobile : NEST.claimsPerFrame,
@@ -132,6 +141,9 @@ export default function NestField({ routeKey, ray }: Props) {
     seatAttr.setUsage(THREE.DynamicDrawUsage);
     pGeo.setAttribute("position", posAttr);
     pGeo.setAttribute("aSeat", seatAttr);
+    const showAttr = new THREE.BufferAttribute(s.show, 1);
+    showAttr.setUsage(THREE.DynamicDrawUsage);
+    pGeo.setAttribute("aShow", showAttr);
     pGeo.setAttribute("aRandom", new THREE.BufferAttribute(randoms, 1));
 
     const lGeo = new THREE.BufferGeometry();
@@ -150,7 +162,7 @@ export default function NestField({ routeKey, ray }: Props) {
       pointGeometry: pGeo,
       lineGeometry: lGeo,
       pointUniforms: {
-        uSize: { value: getParticleSize() },
+        uSize: { value: PARTICLES.size * (mobile ? NEST.sizeMobileScale : 1) },
         uSizeRange: { value: new THREE.Vector2(...PARTICLES.sizeRange) },
         uPixelRatio: { value: 1 },
         uColorA: { value: colorA },
@@ -158,7 +170,9 @@ export default function NestField({ routeKey, ray }: Props) {
         uBrightness: { value: getParticleBrightness() },
         uFreeBrightness: { value: NEST.freeBrightness },
         uGlow: { value: getParticleGlow() },
+        uCoreEdge: { value: mobile ? NEST.coreEdgeMobile : NEST.coreEdge },
         uSeatSizeBoost: { value: NEST.seatSizeBoost },
+        uMinSize: { value: NEST.minPointSizePx },
       },
       lineUniforms: {
         uColorA: { value: colorA },
@@ -172,6 +186,7 @@ export default function NestField({ routeKey, ray }: Props) {
         quaternion: new THREE.Quaternion(),
         scale: new THREE.Vector3(),
         ray: { ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: -1 } as NestRay,
+        quats: keyframeQuats(isMobileViewport()),
       },
     };
   }, [reducedMotion]);
@@ -211,20 +226,28 @@ export default function NestField({ routeKey, ray }: Props) {
     const k0 = stops[seg].kf;
     const k1 = stops[seg + 1].kf;
 
-    // The model's placement is blended across the segment exactly as the old
-    // morph did, so a shape slides between its neighbours' positions.
-    const o0 = offsets[k0];
-    const o1 = offsets[k1];
+    // Where the model stands. Between two models the placement is blended,
+    // so one slides into the other's spot. Next to an "explode" keyframe
+    // there is nothing to blend with: the model keeps its own placement the
+    // whole time it forms or scatters. Blending there made it slide in from
+    // the scatter's position (the page centre) while its particles were
+    // still on their way, so they chased a moving target.
+    const has0 = SHAPE_KEYFRAMES[k0].shape in NEST_MODELS;
+    const has1 = SHAPE_KEYFRAMES[k1].shape in NEST_MODELS;
+    const p0 = has0 || !has1 ? k0 : k1;
+    const p1 = has1 || !has0 ? k1 : k0;
+    const o0 = offsets[p0];
+    const o1 = offsets[p1];
     scratch.position.set(
       o0[0] + (o1[0] - o0[0]) * t,
       o0[1] + (o1[1] - o0[1]) * t,
       o0[2] + (o1[2] - o0[2]) * t
     );
-    scratch.quaternion.slerpQuaternions(KEYFRAME_QUATS[k0], KEYFRAME_QUATS[k1], t);
-    scratch.scale.setScalar((scales[k0] + (scales[k1] - scales[k0]) * t) * PARTICLES.modelSize);
+    scratch.quaternion.slerpQuaternions(scratch.quats[p0], scratch.quats[p1], t);
+    scratch.scale.setScalar((scales[p0] + (scales[p1] - scales[p0]) * t) * PARTICLES.modelSize);
     if (!reducedMotion) swingTime.current += delta;
-    const center = SWING_CENTERS[k0] + (SWING_CENTERS[k1] - SWING_CENTERS[k0]) * t;
-    const amplitude = SWING_AMPLITUDES[k0] + (SWING_AMPLITUDES[k1] - SWING_AMPLITUDES[k0]) * t;
+    const center = SWING_CENTERS[p0] + (SWING_CENTERS[p1] - SWING_CENTERS[p0]) * t;
+    const amplitude = SWING_AMPLITUDES[p0] + (SWING_AMPLITUDES[p1] - SWING_AMPLITUDES[p0]) * t;
     const angle =
       center + Math.sin((swingTime.current * Math.PI * 2) / PARTICLES.swingPeriod) * amplitude;
     scratch.matrix
@@ -233,7 +256,15 @@ export default function NestField({ routeKey, ray }: Props) {
 
     const target = resolveTarget(k0, k1, t);
     sim.setModel(target.shape ? loaded[NEST_SHAPES.indexOf(target.shape)] : null);
-    sim.updateSlots(scratch.matrix.elements);
+    const cam = state.camera.position;
+    sim.updateSlots(scratch.matrix.elements, cam.x, cam.y, cam.z);
+
+    // The cursor's field is a fixed size on screen: turn its pixel radius
+    // into world units at the depth of the scene's centre, where the models
+    // sit (the camera always looks at the origin).
+    const fov = ((state.camera as THREE.PerspectiveCamera).fov * Math.PI) / 180;
+    const worldPerPixel = (2 * cam.length() * Math.tan(fov / 2)) / state.size.height;
+    sim.setCursorRadius(Math.min(NEST.cursorRadiusPx * worldPerPixel, NEST.cursorRadiusMax));
 
     // The first model assembles over introDuration instead of appearing whole.
     let on = target.on;
@@ -260,6 +291,7 @@ export default function NestField({ routeKey, ray }: Props) {
 
     pointGeometry.attributes.position.needsUpdate = true;
     pointGeometry.attributes.aSeat.needsUpdate = true;
+    pointGeometry.attributes.aShow.needsUpdate = true;
     const linePos = lineGeometry.attributes.position as THREE.BufferAttribute;
     const lineAlpha = lineGeometry.attributes.aAlpha as THREE.BufferAttribute;
     linePos.clearUpdateRanges();

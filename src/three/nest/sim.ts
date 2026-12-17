@@ -1,5 +1,5 @@
 import { UniformGrid } from "./grid";
-import type { NestModel } from "./format";
+import { VIEW_SAMPLES, type NestModel } from "./format";
 
 /** Tunables — the values live in config.ts (NEST), this is just the shape. */
 export interface NestParams {
@@ -99,6 +99,12 @@ export class NestSim {
   readonly pos: Float32Array;
   /** 0 = free or far from its slot … 1 = sitting on its slot. Rendered directly. */
   readonly seat: Float32Array;
+  /**
+   * Point opacity: 1 for a free particle, fading to its slot's visibility as
+   * it sits down — a particle on a slot the model is covering is not drawn.
+   * Rendered directly.
+   */
+  readonly show: Float32Array;
   /** Line endpoints (xyz, two per segment) and per-endpoint alpha. */
   readonly linePos: Float32Array;
   readonly lineAlpha: Float32Array;
@@ -135,6 +141,8 @@ export class NestSim {
   private model: NestModel | null = null;
   private occupant: Int32Array = new Int32Array(0);
   private slotWorld: Float32Array = new Float32Array(0);
+  /** 0 = covered by the model from where the camera is … 1 = in view. */
+  private slotVis: Float32Array = new Float32Array(0);
   private claimCursor = 0;
   private rand: () => number;
 
@@ -146,6 +154,7 @@ export class NestSim {
     this.vel = new Float32Array(count * 3);
     this.kick = new Float32Array(count * 3);
     this.seat = new Float32Array(count);
+    this.show = new Float32Array(count).fill(1);
     this.slotOf = new Int32Array(count).fill(-1);
     this.seated = new Uint8Array(count);
     this.cooldown = new Float32Array(count);
@@ -174,6 +183,11 @@ export class NestSim {
     }
   }
 
+  /** Radius of the cursor's field in world units; may change every frame. */
+  setCursorRadius(radius: number): void {
+    this.p.cursorRadius = radius;
+  }
+
   /** Swap the active model. Every particle bound to the old one is set free. */
   setModel(model: NestModel | null): void {
     if (model === this.model) return;
@@ -185,6 +199,7 @@ export class NestSim {
     if (this.occupant.length !== n) {
       this.occupant = new Int32Array(n);
       this.slotWorld = new Float32Array(n * 3);
+      this.slotVis = new Float32Array(n);
     }
     this.occupant.fill(-1);
     this.claimCursor = 0;
@@ -192,13 +207,42 @@ export class NestSim {
 
   /**
    * Place the slots in the world: `m` is a column-major 4×4 matrix (as in
-   * THREE.Matrix4.elements) applied to the model's unit-sized positions.
+   * THREE.Matrix4.elements) applied to the model's unit-sized positions. It
+   * must be a rotation, a uniform scale and a translation. The camera
+   * position decides which slots the model itself is covering.
    */
-  updateSlots(m: ArrayLike<number>): void {
+  updateSlots(m: ArrayLike<number>, camX: number, camY: number, camZ: number): void {
     const model = this.model;
     if (!model) return;
     const src = model.positions;
     const out = this.slotWorld;
+
+    const vis = this.slotVis;
+    if (model.az1 > model.az0) {
+      // Direction to the camera in the model's own space (the transpose of
+      // the matrix's rotation undoes it; the scale does not change an angle).
+      const cx = camX - m[12];
+      const cy = camY - m[13];
+      const cz = camZ - m[14];
+      const lx = m[0] * cx + m[1] * cy + m[2] * cz;
+      const lz = m[8] * cx + m[9] * cy + m[10] * cz;
+      const az = Math.atan2(-lx, lz);
+      const f = Math.min(
+        Math.max(((az - model.az0) / (model.az1 - model.az0)) * (VIEW_SAMPLES - 1), 0),
+        VIEW_SAMPLES - 1
+      );
+      const k0 = Math.min(Math.floor(f), VIEW_SAMPLES - 2);
+      const w = f - k0;
+      const bits = model.visible;
+      // Blend the two baked angles on either side, so a slot fades in and
+      // out as the model turns instead of popping.
+      for (let s = 0, n = model.count; s < n; s++) {
+        const b = bits[s] >> k0;
+        vis[s] = (b & 1) * (1 - w) + ((b >> 1) & 1) * w;
+      }
+    } else {
+      vis.fill(1);
+    }
     for (let s = 0, n = model.count; s < n; s++) {
       const s3 = s * 3;
       const x = src[s3];
@@ -221,6 +265,7 @@ export class NestSim {
       this.pos[i * 3 + 2] = this.slotWorld[s * 3 + 2];
       this.seated[i] = 1;
       this.seat[i] = 1;
+      this.show[i] = this.slotVis[s];
     }
   }
 
@@ -233,10 +278,11 @@ export class NestSim {
   step(dt: number, activation: number, ray: NestRay | null, claimLimit?: number): void {
     const t0 = performance.now();
     const p = this.p;
-    const { pos, vel, kick, seat, slotOf, seated, cooldown, blocked, freeIds } = this;
+    const { pos, vel, kick, seat, show, slotOf, seated, cooldown, blocked, freeIds } = this;
     const model = this.model;
     const occupant = this.occupant;
     const slotWorld = this.slotWorld;
+    const slotVis = this.slotVis;
     this.segCount = 0;
 
     // Slots that scrolled out of the active range let their particle go.
@@ -294,7 +340,7 @@ export class NestSim {
               y -= ry * w;
               z -= rz * w;
             }
-            this.pushLine(x, y, z, qx, qy, qz, ((R2 - d2) / R2) * p.cursorOpacity);
+            this.pushLine(x, y, z, qx, qy, qz, ((R2 - d2) / R2) * p.cursorOpacity * show[i]);
           }
         }
       }
@@ -365,6 +411,7 @@ export class NestSim {
         }
         const u = Math.min(Math.max((d - p.arriveDistance) / seatSpan, 0), 1);
         seat[i] = 1 - u * u * (3 - 2 * u);
+        show[i] = 1 - seat[i] * (1 - slotVis[s]);
         nBound++;
       }
       pos[i3] = x;
@@ -385,10 +432,12 @@ export class NestSim {
     if (model) {
       const edges = model.edges;
       for (let e = 0, n = model.edgeCount; e < n; e++) {
-        const a = occupant[edges[e * 2]];
-        const b = occupant[edges[e * 2 + 1]];
+        const sa = edges[e * 2];
+        const sb = edges[e * 2 + 1];
+        const a = occupant[sa];
+        const b = occupant[sb];
         if (a < 0 || b < 0) continue;
-        const alpha = seat[a] * seat[b] * p.edgeOpacity;
+        const alpha = seat[a] * seat[b] * slotVis[sa] * slotVis[sb] * p.edgeOpacity;
         if (alpha < 0.004) continue;
         this.pushLine(
           pos[a * 3],
@@ -456,6 +505,7 @@ export class NestSim {
     this.slotOf[i] = -1;
     this.seated[i] = 0;
     this.seat[i] = 0;
+    this.show[i] = 1;
     this.cooldown[i] = cooldown;
     if (burst && this.p.releaseKick > 0) {
       const z = this.rand() * 2 - 1;

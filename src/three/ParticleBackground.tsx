@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -443,10 +443,26 @@ function Particles({ routeKey }: { routeKey: string }) {
   );
 }
 
+/** Whether the viewport is below MOBILE_BREAKPOINT, kept up to date. */
+function useIsMobile(): boolean {
+  const [mobile, setMobile] = useState(isMobileViewport);
+  useEffect(() => {
+    const update = () => setMobile(isMobileViewport());
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  return mobile;
+}
+
 export default function ParticleBackground() {
   // Re-resolve the timeline when the route changes — project pages don't
   // have the anchored sections and fall back to the explode scatter.
   const { pathname } = useLocation();
+  // Particle count, point size, glow and the rest of the phone settings are
+  // read once when the field mounts. Keying it on the breakpoint rebuilds it
+  // when a window is dragged across 768 px or a tablet is turned; without
+  // that, the page kept whichever settings it had loaded with.
+  const mobile = useIsMobile();
   return (
     <div className="bg-canvas">
       <Canvas
@@ -468,7 +484,7 @@ export default function ParticleBackground() {
             {pathname === "/" && <AmbientScatter />}
           </>
         ) : (
-          <NestField routeKey={pathname} ray={sharedRay} />
+          <NestField key={mobile ? "mobile" : "desktop"} routeKey={pathname} ray={sharedRay} />
         )}
       </Canvas>
     </div>

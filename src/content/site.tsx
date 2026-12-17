@@ -2243,7 +2243,6 @@ export const site = {
 
   nav: [
     { label: "Work", href: "/#work" },
-    { label: "About", href: "/#about" },
     { label: "Contact", href: "/#contact" },
   ],
 
@@ -2256,51 +2255,19 @@ export const site = {
         Zhang
       </>
     ),
-    tagline: (
-      <>
-        I build immersive experiences where <em>XR</em>, <em>AI</em> &amp;{" "}
-        <em>play</em> converge.
-      </>
-    ),
-    cta: { label: "View work", href: "/#work" },
     scrollHint: "scroll to morph ↓",
   },
 
-  about: {
-    index: "01 — About",
-    lead: (
-      <>
-        I make software that responds to your hands and to the room you&apos;re
-        standing in.
-      </>
-    ),
-    sub: "M.S. Computer Science at USC · Development Lead at Ganek Immersive Studio, USC School of Cinematic Arts",
-    columns: [
-      {
-        heading: "XR",
-        body: "A headset turns a room into an interface. I work on the hard parts of that: hand tracking that holds up, virtual space that lines up with the physical one, and several people seeing the same thing in the same place.",
-      },
-      {
-        heading: "AI",
-        body: "A model can generate a world, a script or a plan, and it can get any of them wrong. I build the system around it: structure that gives the model something to work from, and checks that catch a mistake before anyone sees it. The aim is a generated room, story or assembly guide that someone can rely on.",
-      },
-      {
-        heading: "Game",
-        body: "Games are where I test an idea fastest, because a player tells you within a minute whether it works. I like controls that use the body, such as a gesture drawn in the air, a kick or an open hand, and multiplayer that stays in step so two people feel they share the same moment.",
-      },
-    ],
-  },
-
   work: {
-    index: "02 — Selected work",
+    index: "01 — Selected work",
   },
 
   archive: {
-    index: "03 — Archive",
+    index: "02 — Archive",
   },
 
   contact: {
-    index: "04 — Contact",
+    index: "03 — Contact",
     lead: (
       <>
         Let&apos;s build

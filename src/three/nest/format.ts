@@ -14,10 +14,22 @@ export interface NestModel {
   /** Slot index pairs, two per edge. */
   edges: Uint16Array;
   edgeCount: number;
+  /**
+   * Per-slot visibility: bit k is set if the slot can be seen when the
+   * camera's azimuth around the model is the k-th of VIEW_SAMPLES evenly
+   * spaced angles from az0 to az1 (radians; atan2(-x, z) of the direction
+   * to the camera in the model's space). az0 === az1 means "always visible".
+   */
+  visible: Uint16Array;
+  az0: number;
+  az1: number;
 }
 
-const HEADER_BYTES = 16;
-const VERSION = 1;
+/** Viewing angles baked per slot (VIEW_SAMPLES in scripts/bake-nest.mjs). */
+export const VIEW_SAMPLES = 16;
+
+const HEADER_BYTES = 24;
+const VERSION = 2;
 
 /**
  * Parse a .nest buffer. Throws on anything that is not one — a missing file
@@ -40,10 +52,10 @@ export function parseNest(buffer: ArrayBuffer, url = ""): NestModel {
     head.getUint8(3)
   );
   if (magic !== "NEST") fail("bad magic");
-  if (head.getUint32(4, true) !== VERSION) fail("unsupported version");
+  if (head.getUint32(4, true) !== VERSION) fail("unsupported version, re-bake");
   const count = head.getUint32(8, true);
   const edgeCount = head.getUint32(12, true);
-  if (buffer.byteLength !== HEADER_BYTES + count * 16 + edgeCount * 4) {
+  if (buffer.byteLength !== HEADER_BYTES + count * 18 + edgeCount * 4) {
     fail("length does not match header");
   }
   return {
@@ -51,7 +63,10 @@ export function parseNest(buffer: ArrayBuffer, url = ""): NestModel {
     edgeCount,
     positions: new Float32Array(buffer, HEADER_BYTES, count * 3),
     order: new Float32Array(buffer, HEADER_BYTES + count * 12, count),
-    edges: new Uint16Array(buffer, HEADER_BYTES + count * 16, edgeCount * 2),
+    visible: new Uint16Array(buffer, HEADER_BYTES + count * 16, count),
+    edges: new Uint16Array(buffer, HEADER_BYTES + count * 18, edgeCount * 2),
+    az0: head.getFloat32(16, true),
+    az1: head.getFloat32(20, true),
   };
 }
 

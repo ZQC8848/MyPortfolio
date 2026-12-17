@@ -23,7 +23,7 @@ export type ShapeName = keyof typeof MODELS | "explode";
 export interface ShapeKeyframe {
   shape: ShapeName;
   /**
-   * CSS selector of the section this shape syncs to (e.g. "#about"). The
+   * CSS selector of the section this shape syncs to (e.g. "#work"). The
    * actual progress is measured from the element's real position and
    * re-measured on resize, so it stays correct on any viewport. On pages
    * missing any anchored element (e.g. /project/:slug), the background
@@ -52,6 +52,8 @@ export interface ShapeKeyframe {
    */
   rotateAxis?: readonly [number, number, number];
   rotateAngle?: number;
+  /** Overrides `rotateAngle` below MOBILE_BREAKPOINT (particle nest only). */
+  rotateAngleMobile?: number;
   /**
    * World-space position offset (+x right, +y up). Applied at the object
    * level, so the idle spin never swings it around.
@@ -90,33 +92,36 @@ export interface ShapeKeyframe {
  * it rocks); omit either to inherit the PARTICLES defaults.
  */
 export const SHAPE_KEYFRAMES: readonly ShapeKeyframe[] = [
-  { shape: "david", scale:0.9,scaleMobile:1.5},
-  { shape: "explode" },
+  // The swing (PARTICLES.initialRotationY ± swingAmplitude) is repeated in
+  // scripts/bake-nest.mjs, like the headset's below.
+  { shape: "david", scale: 0.9, scaleMobile: 1.5 },
+  // David has scattered by the time the work cards arrive, and nothing
+  // forms again until the contact section at the bottom of the page.
+  { shape: "explode", anchor: "#work", anchorViewport: 0.55, hold: 0.45 },
+  // offset, offsetMobile, the tilt and the swing are repeated in
+  // scripts/bake-nest.mjs (the model's `view`), which bakes what the headset
+  // hides of itself at these angles: change them there too and re-bake.
   {
     shape: "visionPro",
-    anchor: "#about",
-    hold: 0.12,
-    offset: [4.5, 4, 0],
+    hold: 0.08,
+    offset: [8, 0, 0],
     scale: 0.7,
+    // On a phone it sits above the heading, well above the camera's eye
+    // line, so it is tipped further to show the same side as on desktop.
+    // The middle of the screen, where David stands in the hero. The Contact
+    // section's text is laid out around it (global.css, max-width 767px).
     offsetMobile: [0, 0, 0],
-    scaleMobile: 1.2,
+    // Same ratio to David's size as on desktop (0.7 : 0.9), so the lines of
+    // the two models stay equally far apart on a phone too.
+    scaleMobile: 1.17,
+    rotateAngleMobile: 0.6,
     // Tipped toward the camera and held at a three-quarter angle: seen level
     // and side-on, the band loop collapses into the visor and the headset
     // reads as a blob.
     rotateAxis: [1, 0, 0],
     rotateAngle: 0.4,
     initialRotationY: 0.55,
-    swingAmplitude: 0.3,
-  },
-  { shape: "explode", hold:0.12 },
-  {
-    shape: "rocket",
-    hold: 0.08,
-    offset: [9, 0, 0],
-    rotateAxis: [0, 0, 1],
-    rotateAngle: -0.32,
-    scaleMobile: 1.5,
-    initialRotationY: 0,
+    swingAmplitude: 0.14,
   },
 ];
 
@@ -219,9 +224,8 @@ export const AMBIENT_PARTICLES = {
  * shape names used in SHAPE_KEYFRAMES. Baked by `npm run bake:nest`.
  */
 export const NEST_MODELS: Partial<Record<ShapeName, string>> = {
-  david: "/nest/DavidVR.nest",
+  david: "/nest/David.nest",
   visionPro: "/nest/vision_pro.nest",
-  rocket: "/nest/rocket.nest",
 };
 
 /**
@@ -268,18 +272,58 @@ export const NEST = {
   /** Burst speed given to particles released by scrolling, and its decay. */
   releaseKick: 16,
   kickDecay: 1.5,
-  /** Radius of the cursor's field around the camera→cursor ray. */
-  cursorRadius: 4,
+  /**
+   * Radius of the cursor's field around the camera→cursor ray, in CSS
+   * pixels as it appears at the depth of the model. The simulation works in
+   * world units, so NestField converts this every frame from the camera's
+   * distance and the viewport's height: the field then looks the same size
+   * in any window, instead of shrinking when the window is short or when
+   * the camera backs off on a narrow one. Particles nearer the camera than
+   * the model are still caught from further away on screen (perspective).
+   */
+  cursorRadiusPx: 140,
+  /**
+   * Upper limit on that radius in world units. On a very narrow window the
+   * camera is far back, a model is small on screen, and 140 px would cover
+   * most of it (and link the cursor to thousands of particles).
+   */
+  cursorRadiusMax: 7,
   /** Share of the distance to the ray closed per 1/60 s (canvas-nest: 0.03). */
   cursorPull: 0.03,
-  /** Line opacities: model edges, free-particle links, links to the cursor. */
+  /**
+   * Line opacities: model edges, free-particle links, links to the cursor.
+   * Edges and links match, so the background reads as the same material as
+   * the model. A link still fades toward linkRadius (canvas-nest's rule), so
+   * this is its opacity when the two particles touch.
+   */
   edgeOpacity: 0.55,
-  linkOpacity: 0.22,
+  linkOpacity: 0.55,
   cursorOpacity: 0.35,
-  /** Point brightness of free particles relative to seated ones. */
-  freeBrightness: 0.45,
+  /** Point brightness of free particles relative to seated ones (1 = same). */
+  freeBrightness: 1,
   /** Extra point size of a seated particle (0.5 = 50% larger). */
   seatSizeBoost: 0.5,
+  /**
+   * Multiplier on PARTICLES.size below MOBILE_BREAKPOINT. Much smaller than
+   * the old cloud's 4.2: that one needed big soft points to read as a solid
+   * shape, here the lines carry the shape and big points just look like a
+   * haze over it.
+   */
+  sizeMobileScale: 1.8,
+  /**
+   * Radius (0 to 0.5 of the sprite) inside which a point is fully opaque.
+   * Small = a soft blob that fades from the centre out; large = a crisp
+   * dot. Phones get the crisp one: no glow around the points.
+   */
+  coreEdge: 0.05,
+  coreEdgeMobile: 0.34,
+  /**
+   * Smallest a point is drawn, in CSS pixels across (glow included). On a
+   * narrow window the camera backs off and points shrink with everything
+   * else; under this size they keep it and get dimmer instead, because
+   * points of a pixel or two flicker as they move.
+   */
+  minPointSizePx: 3,
   /** Seconds the first model takes to assemble on page load. */
   introDuration: 2.5,
 } as const;
@@ -330,35 +374,51 @@ export function isMobileViewport(): boolean {
   return window.innerWidth < MOBILE_BREAKPOINT;
 }
 
+/**
+ * false: phones run the same particle settings as the desktop (count, point
+ * size, glow, brightness, link and segment limits, pixel ratio). Decided on
+ * 2026-12-16 after trying it on a phone; the *Mobile values those settings
+ * had are kept below in case a slower phone needs them back (set to true).
+ * Layout is not affected: where and how large the models are on a phone
+ * (offsetMobile, scaleMobile, rotateAngleMobile) still
+ * follows the viewport.
+ */
+export const MOBILE_SETTINGS_ENABLED = false;
+
+/** Whether the lighter phone settings apply (see MOBILE_SETTINGS_ENABLED). */
+export function hasMobileSettings(): boolean {
+  return MOBILE_SETTINGS_ENABLED && isMobileViewport();
+}
+
 export function getParticleCount(): number {
-  return isMobileViewport() ? PARTICLES.countMobile : PARTICLES.count;
+  return hasMobileSettings() ? PARTICLES.countMobile : PARTICLES.count;
 }
 
 export function getParticleSize(): number {
-  return isMobileViewport()
+  return hasMobileSettings()
     ? PARTICLES.size * PARTICLES.sizeMobileScale
     : PARTICLES.size;
 }
 
 export function getParticleBrightness(): number {
-  return isMobileViewport()
+  return hasMobileSettings()
     ? PARTICLES.brightnessMobile
     : PARTICLES.brightness;
 }
 
 export function getParticleGlow(): number {
-  return isMobileViewport() ? PARTICLES.glowMobile : PARTICLES.glow;
+  return hasMobileSettings() ? PARTICLES.glowMobile : PARTICLES.glow;
 }
 
 export function getAmbientSize(): number {
-  return isMobileViewport()
+  return hasMobileSettings()
     ? AMBIENT_PARTICLES.size * AMBIENT_PARTICLES.sizeMobileScale
     : AMBIENT_PARTICLES.size;
 }
 
 /** Cap device pixel ratio harder on mobile GPUs. */
 export function getDprRange(): [number, number] {
-  return [1, isMobileViewport() ? 1.5 : 2];
+  return [1, hasMobileSettings() ? 1.5 : 2];
 }
 
 export function prefersReducedMotion(): boolean {

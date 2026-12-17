@@ -86,14 +86,9 @@ const projectLinks = projects
 
 // Home page: head is already correct in the built file, so only add content.
 const homeBody =
-  `<nav><a href="/#work">Work</a> <a href="/#about">About</a> <a href="/#contact">Contact</a></nav>` +
+  `<nav><a href="/#work">Work</a> <a href="/#contact">Contact</a></nav>` +
   `<h1>${esc(site.fullName)} 张秦川</h1>` +
   `<p>${esc(site.hero.eyebrow)}</p>` +
-  `<h2>${html(site.about.lead)}</h2>` +
-  `<p>${esc(site.about.sub)}</p>` +
-  site.about.columns
-    .map((c) => `<h3>${esc(c.heading)}</h3><p>${esc(c.body)}</p>`)
-    .join("") +
   `<h2>Projects</h2><ul>${projectLinks}</ul>` +
   `<p><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></p>`;
 writeFileSync(path.join(dist, "index.html"), withBody(template, homeBody));

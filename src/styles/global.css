@@ -135,15 +135,6 @@ em {
   letter-spacing: -0.02em;
 }
 
-/* Manifesto line under the name — the name is the headline, this is
-   the pitch. Inherits the global em accent (italic + accent color). */
-.hero__tagline {
-  margin-top: 1.5rem;
-  font-size: clamp(1.05rem, 1.8vw, 1.4rem);
-  color: #d4d4d8;
-  max-width: 34ch;
-}
-
 .hero__cta {
   pointer-events: auto;
   display: inline-block;
@@ -207,33 +198,6 @@ em {
   line-height: 1.15;
   letter-spacing: -0.01em;
   max-width: 18ch;
-}
-
-/* Credentials line under the lead statement — small, muted, one idea per
-   layer: the lead carries the manifesto, this carries the résumé facts. */
-.about__sub {
-  margin-top: 1.5rem;
-  font-size: 1rem;
-  color: var(--muted);
-  max-width: 60ch;
-}
-
-.about__cols {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 2.5rem;
-  margin-top: 4rem;
-}
-.about__cols h3 {
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--muted);
-  margin-bottom: 0.75rem;
-}
-.about__cols p {
-  font-size: 1.05rem;
-  color: #d4d4d8;
 }
 
 /* ---------- Work: project cards ---------- */
@@ -451,10 +415,55 @@ em {
 }
 
 .project__sections {
+  /* Own stacking context, so the veil below sits behind the text but in
+     front of the particle canvas. */
+  position: relative;
+  z-index: 0;
   margin-top: 4rem;
   display: flex;
   flex-direction: column;
   gap: 3.5rem;
+}
+
+/* Reading veil: one soft dark band behind the body text, so the particles
+   and lines drifting behind it stop competing with the words. It is as wide
+   as the viewport, darkest across the text column and clear at the sides
+   (where the particles stay as bright as elsewhere); on a screen no wider
+   than the column, that leaves the whole width dark. The mask fades it in
+   and out at the top and bottom, so the title and the video above keep the
+   full background. A plain gradient, no backdrop blur: blurring a canvas
+   that redraws every frame is slow on phones. */
+.project__sections::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -9rem;
+  bottom: -7rem;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(3, 0, 18, 0) calc(50% - 760px),
+    rgba(3, 0, 18, 0.84) calc(50% - 480px),
+    rgba(3, 0, 18, 0.84) calc(50% + 480px),
+    rgba(3, 0, 18, 0) calc(50% + 760px)
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 9rem,
+    #000 calc(100% - 7rem),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 9rem,
+    #000 calc(100% - 7rem),
+    transparent
+  );
 }
 .project__section h2 {
   font-size: 1.4rem;
@@ -594,6 +603,35 @@ em {
   .contact__footer {
     flex-direction: column;
     gap: 0.4rem;
+  }
+}
+
+/* Below MOBILE_BREAKPOINT (config.ts) the headset stands in the middle of
+   the screen, where David stands in the hero. The section is a full screen
+   tall and its text is split around the headset: label and heading at the
+   top, address, links and footer at the bottom. */
+@media (max-width: 767px) {
+  .contact {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    padding-top: 5.5rem;
+    padding-bottom: 2rem;
+  }
+  .contact .section__index {
+    margin-bottom: 1.25rem;
+  }
+  .contact__lead {
+    margin-bottom: 0;
+  }
+  .contact__mail {
+    margin-top: auto;
+  }
+  .contact__socials {
+    margin-top: 1.25rem;
+  }
+  .contact__footer {
+    margin-top: 1.75rem;
   }
 }
 
